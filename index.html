@@ -1324,9 +1324,14 @@ return '<article class="ocard"><div class="ocard-h"><div><b class="oid">'+esc(x.
 </script>
 <style>
 /* === 2026-11-29 fixes: desktop sizing, hero fit, chat placement, app install === */
-/* Hero: cap the stage width by viewport height too, so the whole scene (products,
-   category pills, scroll hint) fits on a computer screen without being cut off */
-@media(min-width:721px){html:not(.mob) .stage{max-width:min(1380px,calc((100vh - 168px)*1.5385))}}
+/* Hero: FULL SCREEN on desktop — the stage spans the whole viewport width
+   (aspect-ratio 1280/832 kept, so hero products stay aligned with the pedestals
+   in the background scene). No blurred pillar filler behind it and no edge mask
+   fades, so the scene runs edge-to-edge and the category pills are fully visible. */
+@media(min-width:721px){
+html:not(.mob) .hero::before{display:none}
+html:not(.mob) .stage{width:100%;max-width:none;margin:0;-webkit-mask-image:none;mask-image:none}
+}
 /* Hero title readable from the first frame: no blur fade-in, thinner title cloud */
 .stage .big{animation:none}
 .titlecloud{opacity:.38}
