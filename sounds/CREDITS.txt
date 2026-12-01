@@ -1,0 +1,21 @@
+KS trig site sounds — sources and licenses (all free to use; edited/trimmed by Muse)
+
+plane.mp3 — "428086 inspectorj airplane-boeing-flyby-right-to-left-a.wav" by InspectorJ
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0)
+  Source: https://commons.wikimedia.org/wiki/File:428086_inspectorj_airplane-boeing-flyby-right-to-left-a.wav
+  Edit: trimmed 7s-23s, loudness normalized, mono mp3.
+
+crow.mp3 — "Corvus corone - Carrion Crow XC509842.mp3" by Marie-Lan Taÿ Pamart (xeno-canto)
+  License: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
+  Source: https://commons.wikimedia.org/wiki/File:Corvus_corone_-_Carrion_Crow_XC509842.mp3
+  Edit: trimmed to the caws, loudness normalized, mono mp3.
+
+rain.mp3 — "Rain against the window.ogg" by cori
+  License: Public domain
+  Source: https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg
+  Edit: 30s loop section, loudness normalized, mono mp3.
+
+wind.mp3 — "Howling wind.ogg" by Tvabutzku1234
+  License: CC0 (public domain dedication)
+  Source: https://commons.wikimedia.org/wiki/File:Howling_wind.ogg
+  Edit: 30s loop section, low-pass softened, loudness normalized, mono mp3.
