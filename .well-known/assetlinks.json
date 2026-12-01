@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.kstrig.kstrig2026",
+    "sha256_cert_fingerprints": ["7C:24:50:F6:B2:42:69:6B:A5:DF:47:65:83:16:29:AF:62:C6:CF:90:3E:AA:B7:DE:51:17:25:27:88:1C:56:71"]
+  }
+}]
