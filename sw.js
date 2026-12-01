@@ -1,6 +1,9 @@
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 // KS trig – Gadget Store service worker
 // Network-first so site updates show immediately; cache is only an offline fallback.
-const CACHE = 'kstrig-v1';
+// OneSignal push handling is imported above so this single worker serves both the
+// PWA offline cache and OneSignal push (avoids two workers fighting over one scope).
+const CACHE = 'kstrig-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add('./')).then(() => self.skipWaiting()));
 });

@@ -13,6 +13,24 @@
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
       appId: "e6a71e6c-6f60-423d-bdd3-1752db9cda2e",
+      serviceWorkerPath: "sw.js",
+      serviceWorkerParam: { scope: "/ks-trig-2026/" },
+      promptOptions: {
+        slidedown: {
+          prompts: [
+            {
+              type: "push",
+              autoPrompt: true,
+              delay: { pageViews: 1, timeDelay: 5 },
+              text: {
+                actionMessage: "KS trig-এর নতুন অফার ও পণ্যের খবর পেতে নোটিফিকেশন চালু করুন",
+                acceptButton: "চালু করুন",
+                cancelButton: "পরে"
+              }
+            }
+          ]
+        }
+      }
     });
   });
 </script>
