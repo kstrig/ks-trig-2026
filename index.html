@@ -1081,16 +1081,16 @@ var botHist=[];
 function gemKey(){try{return String(ld("ks_gemk","")||"").trim()}catch(e){return ""}}
 function gemInstr(){try{var s=(typeof CFG!="undefined"&&CFG.gem&&CFG.gem.instr)||"";return String(s).trim()||BOT_INSTR_DEFAULT}catch(e){return BOT_INSTR_DEFAULT}}
 function gemData(){var L=[];L.push("দোকান: KS trig — বাংলাদেশি অনলাইন গ্যাজেট শপ।");L.push("ডেলিভারি চার্জ: ঢাকার ভিতরে "+tk(CFG.ship.dhaka)+", ঢাকার বাইরে "+tk(CFG.ship.out)+"। ডেলিভারি সময়: ঢাকায় প্রায় ২৪ ঘণ্টা, ঢাকার বাইরে ২–৪ দিন। সারা বাংলাদেশে হোম ডেলিভারি।");var pays=[];if(CFG.pay.cod)pays.push("ক্যাশ অন ডেলিভারি");if(CFG.pay.bkash)pays.push("বিকাশ");if(CFG.pay.nagad)pays.push("নগদ");if(CFG.pay.card)pays.push("কার্ড");L.push("পেমেন্ট: "+(pays.join(", ")||"ক্যাশ অন ডেলিভারি")+"। অগ্রিম টাকা লাগে না।");L.push("যোগাযোগ / WhatsApp: "+(CFG.store.phone||"01704081819"));var op=pr(CFG.offer.pid);if(op)L.push("আজকের অফার: "+op.n+" — "+tk(op.p));var cs=(CFG.coupons||[]).filter(function(c){return c.on});if(cs.length)L.push("সক্রিয় কুপন: "+cs.map(function(c){return c.code+" ("+(c.type=="pct"?c.v+"% ছাড়":tk(c.v)+" ছাড়")+")"}).join(", "));L.push("পণ্যের তালিকা (নাম — দাম — স্টক):");P.slice(0,25).forEach(function(p){L.push("• "+p.n+" — "+tk(p.p)+(p.o>p.p?" (আগের দাম "+tk(p.o)+")":"")+" — "+(p.s>0?("স্টকে "+p.s+"টি"):"স্টক নেই")+(p.d?" — "+p.d:""))});(CFG.faq||[]).forEach(function(f){L.push("প্রশ্ন: "+f.q+" উত্তর: "+f.a)});return L.join("\n")}
-var GEM_MODELS=["gemini-3.5-flash","gemini-flash-latest","gemini-3.8-flash","gemini-3.6-flash","gemini-2.5-flash"],gemModelOK=(function(){try{return ld("ks_gemmodel","")||""}catch(e){return ""}})();
+var GEM_MODELS=["gemini-3.5-flash","gemini-flash-latest","gemini-3.8-flash","gemini-3.6-flash"],gemModelOK=(function(){try{return ld("ks_gemmodel","")||""}catch(e){return ""}})();
 function gemStat(ok,model,err){try{sv("ks_gemstat",{ok:!!ok,model:model||"",err:String(err||"").slice(0,220),t:Date.now()});if(ok&&model)sv("ks_gemmodel",model)}catch(e){}}
 function gemOrder(){var ms=GEM_MODELS.slice();if(gemModelOK)ms=[gemModelOK].concat(ms.filter(function(m){return m!==gemModelOK}));return ms}
 function gemCall(model,key,body,ms){var ctl=("AbortController" in window)?new AbortController():null;var to=ctl?setTimeout(function(){ctl.abort()},ms||9000):0;return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined}).then(function(r){return r.json().catch(function(){return null}).then(function(j){if(ctl)clearTimeout(to);if(!r.ok){var em=(j&&j.error&&j.error.message)||("HTTP "+r.status);var er=new Error(em);er.status=r.status;throw er}return j})}).catch(function(e){if(ctl)clearTimeout(to);throw e})}
 function gemText(j){var parts=(j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];return parts.map(function(p){return p.text||""}).join("").trim()}
-function gemTry(models,key,body,i,ms){return gemCall(models[i],key,body,ms).then(function(j){var txt=gemText(j);if(!txt)throw new Error("Gemini খালি উত্তর দিয়েছে");gemModelOK=models[i];return{model:models[i],txt:txt}}).catch(function(e){if(i<models.length-1&&(e.status===404||e.status===400||e.status===503||e.name==="AbortError"))return gemTry(models,key,body,i+1,ms);throw e})}
+function gemTry(models,key,body,i,ms){return gemCall(models[i],key,body,ms).then(function(j){var txt=gemText(j);if(!txt){var er=new Error("Gemini খালি উত্তর দিয়েছে");er.status=503;er.model=models[i];er.snip=String(JSON.stringify(j)||"").slice(0,120);throw er}gemModelOK=models[i];return{model:models[i],txt:txt}}).catch(function(e){e.model=e.model||models[i];if(i<models.length-1&&(e.status===404||e.status===400||e.status===403||e.status===429||e.status===503||e.name==="AbortError"))return gemTry(models,key,body,i+1,ms);throw e})}
 function gemAsk(q){var key=gemKey();var contents=botHist.slice(-8).concat([{role:"user",parts:[{text:q}]}]);var body={systemInstruction:{parts:[{text:gemInstr()+"\n\n--- ওয়েবসাইটের লাইভ ডেটা (শুধু এখান থেকেই দাম/চার্জ/স্টক বলবে) ---\n"+gemData()}]},contents:contents,generationConfig:{temperature:.4,maxOutputTokens:900}};
 return gemTry(gemOrder(),key,body,0,9000).then(function(res){gemStat(true,res.model,"");botHist.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:res.txt}]});if(botHist.length>12)botHist=botHist.slice(-12);return esc(res.txt.replace(/\*\*/g,"").replace(/__/g,"")).replace(/\n/g,"<br>")}).catch(function(e){gemStat(false,"",(e&&e.message)||e);throw e})}
 function gemErrBn(e){var m=String((e&&e.message)||e||""),s=e&&e.status;if(/API key not valid|API_KEY_INVALID/i.test(m))return "API key-টি সঠিক নয় — AI Studio (aistudio.google.com/apikey) থেকে নেওয়া আসল key-টি ঠিকমতো কপি করে বসান।";if(s===403||/permission|PERMISSION/i.test(m))return "এই key দিয়ে Gemini ব্যবহারের অনুমতি মেলেনি (403) — AI Studio-তে নতুন key তৈরি করে বসান।";if(s===429||/quota|rate limit/i.test(m))return "ফ্রি লিমিট শেষ হয়ে গেছে (429) — কিছুক্ষণ পর আবার চেষ্টা করুন। ততক্ষণ বিল্ট-ইন অ্যাসিস্ট্যান্টই উত্তর দেবে।";if(s===404)return "কোনো Gemini মডেল এই key দিয়ে পাওয়া যাচ্ছে না (404) — AI Studio-তে key-টি যাচাই করুন।";if(e&&e.name==="AbortError")return "Gemini উত্তর দিতে বেশি সময় নিচ্ছে — ইন্টারনেট ধীর হতে পারে। আবার চেষ্টা করুন।";return m||"অজানা সমস্যা"}
-function gemTest(){var key=gemKey();if(!key)return Promise.reject(new Error("আগে API key বসিয়ে Save Gemini settings চাপুন — এই ডিভাইসে কোনো key সেভ নেই।"));var body={contents:[{role:"user",parts:[{text:"Reply with exactly: OK"}]}],generationConfig:{temperature:0,maxOutputTokens:60}};return gemTry(gemOrder(),key,body,0,15000).then(function(res){gemStat(true,res.model,"");return res}).catch(function(e){gemStat(false,"",(e&&e.message)||e);throw e})}
+function gemTest(){var key=gemKey();if(!key)return Promise.reject(new Error("আগে API key বসিয়ে Save Gemini settings চাপুন — এই ডিভাইসে কোনো key সেভ নেই।"));var body={contents:[{role:"user",parts:[{text:"Reply with exactly: OK"}]}],generationConfig:{temperature:0,maxOutputTokens:60}};return gemTry(gemOrder(),key,body,0,15000).then(function(res){gemStat(true,res.model,"");return res}).catch(function(e){gemStat(false,"",(e&&e.message)||e);try{sv("ks_gemmodel","")}catch(x){}gemModelOK="";throw e})}
 document.getElementById("adm").addEventListener("click",function(e){var t=e.target.closest("[data-gtest]");if(!t)return;var el=document.getElementById("gtestres");if(el)el.textContent="⏳ Gemini-র সঙ্গে যোগাযোগ করা হচ্ছে…";gemTest().then(function(res){if(el)el.textContent="✅ Gemini কাজ করছে! মডেল: "+res.model+" — এখন এই ডিভাইসে চ্যাটে Gemini-ই উত্তর দেবে।";toast("✅ Gemini connected")}).catch(function(err){if(el)el.textContent="❌ Gemini কাজ করছে না: "+gemErrBn(err);toast("❌ Gemini test failed")})});
 /* AI দিয়ে সাজাও (Gemini vision) + ব্যাকগ্রাউন্ড সরাও (@imgly, lazy) + Admin health alerts — added 2026-12-01. Additive only; existing form fields/IDs unchanged. */
 function aiForm(){return document.querySelector('form[data-form="prod"]')}
@@ -1100,7 +1100,7 @@ function aiImgDataURL(){return new Promise(function(res,rej){
 if(typeof eimg!=="undefined"&&eimg)return res(eimg);
 var pv=document.getElementById("pprev");
 if(pv&&pv.src&&pv.src.indexOf("data:")===0)return res(pv.src);
-if(pv&&pv.src&&/^https?:/.test(pv.src)){fetch(pv.src).then(function(r){if(!r.ok)throw new Error("img");return r.blob()}).then(function(b){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.onerror=rej;fr.readAsDataURL(b)}).catch(rej);return}
+if(pv&&pv.src&&/^https?:/.test(pv.src)){fetch(pv.src).then(function(r){if(!r.ok)throw new Error("img");return r.blob()}).then(function(b){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.onerror=function(){rej(new Error("imgfetch"))};fr.readAsDataURL(b)}).catch(function(){rej(new Error("imgfetch"))});return}
 rej(new Error("noimg"))})}
 function aiShrink(dataUrl){return new Promise(function(res){var im=new Image();im.onload=function(){try{var s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));var cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85))}catch(e){res(dataUrl)}};im.onerror=function(){res(dataUrl)};im.src=dataUrl})}
 function aiParseJSON(txt){var t=String(txt||"").replace(/```json/gi,"").replace(/```/g,"").trim();try{return JSON.parse(t)}catch(e){var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1));throw e}}
@@ -1113,37 +1113,46 @@ aiImgDataURL().then(aiShrink).then(function(dataUrl){
 var mime="image/jpeg",b64=dataUrl;var m=/^data:([^;]+);base64,(.*)$/.exec(dataUrl);if(m){mime=m[1];b64=m[2]}
 var cats=aiCats();var hint="";try{hint=((f.elements.n.value||"")+" "+(f.elements.bn.value||"")).trim()}catch(e){}
 var prompt="You are helping a Bangladeshi online shop (KS trig) fill a product form from a product photo. Look at the image and reply with ONLY a JSON object (no markdown, no explanation) with exactly these keys: {\"name_en\": string, \"name_bn\": string, \"category\": string, \"description_en\": string, \"description_bn\": string, \"highlights\": [string], \"specs\": [[string,string]], \"tag\": string}. Rules: category MUST be exactly one of: "+cats.join(", ")+". name_en: short English product name; name_bn: same name in Bengali. description_en and description_bn: 2-3 natural Bangladeshi e-commerce sentences each, honest — describe only what is visible in the photo; do NOT invent brand names, model numbers, warranty or specs you cannot see. highlights: 3-5 short points. specs: only visible or very safe specs (for example color, type); omit anything you are unsure about. tag: one of New, Bestseller, Hot, or empty string."+(hint?(" The seller typed this name hint: \""+hint+"\" — use it if it matches the photo."):"");
-var body={contents:[{role:"user",parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64}}]}],generationConfig:{temperature:.3,maxOutputTokens:1400,responseMimeType:"application/json"}};
+var body={contents:[{role:"user",parts:[{text:prompt},{inlineData:{mimeType:mime,data:b64}}]}],generationConfig:{temperature:.3,maxOutputTokens:4096,responseMimeType:"application/json"}};
 return gemTry(gemOrder(),key,body,0,20000);
 }).then(function(r){
 var j=aiParseJSON(r.txt);
-aiSet(f,"n",j.name_en);aiSet(f,"bn",j.name_bn);
+var filled=0;function set2(n,v){if(v!=null&&String(v).trim()!==""){aiSet(f,n,v);filled++}}
+set2("n",j.name_en);set2("bn",j.name_bn);
 var cat=aiCats().find(function(c){return c.toLowerCase()===String(j.category||"").trim().toLowerCase()});
-if(cat)aiSet(f,"c",cat);
-aiSet(f,"d",j.description_en);aiSet(f,"dbn",j.description_bn);
-if(Array.isArray(j.highlights))aiSet(f,"hl",j.highlights.map(function(x){return String(x)}).join("\n"));
-if(Array.isArray(j.specs))aiSet(f,"sp",j.specs.map(function(x){return Array.isArray(x)?(x[0]+": "+(x[1]||"")):String(x)}).join("\n"));
-if(j.tag)aiSet(f,"t",j.tag);
+if(cat)set2("c",cat);
+set2("d",j.description_en);set2("dbn",j.description_bn);
+if(Array.isArray(j.highlights)&&j.highlights.length)set2("hl",j.highlights.map(function(x){return String(x)}).join("\n"));
+if(Array.isArray(j.specs)&&j.specs.length)set2("sp",j.specs.map(function(x){return Array.isArray(x)?(x[0]+": "+(x[1]||"")):String(x)}).join("\n"));
+if(j.tag)set2("t",j.tag);
+if(!filled){try{gemStat(false,"","AI উত্তর দিলেও কোনো ঘর ভরেনি")}catch(x){}toast("AI সাজাতে পারেনি — আবার চেষ্টা করুন");say("❌ AI উত্তর দিয়েছে কিন্তু কোনো ঘর ভরেনি। (মডেল: "+r.model+") উত্তর: "+String(r.txt||"").slice(0,120));return}
 gemStat(true,r.model,"");
-toast("AI সাজিয়ে দিয়েছে — দেখে সেভ করুন");
-say("✅ AI সাজিয়ে দিয়েছে — সব ঘর দেখে নিন, ঠিক থাকলে Save product চাপুন। (মডেল: "+r.model+")");
+toast("AI সাজিয়ে দিয়েছে ("+filled+"টি ঘর) — দেখে সেভ করুন");
+say("✅ AI সাজিয়ে দিয়েছে — "+filled+"টি ঘর ভরেছে। সব ঘর দেখে নিন, ঠিক থাকলে Save product চাপুন। (মডেল: "+r.model+")");
 }).catch(function(e){
 if(e&&e.message==="noimg"){toast("আগে প্রোডাক্টের ছবি বাছুন");say("⚠️ আগে Main image-এ ছবি বাছুন, তারপর AI দিয়ে সাজাও চাপুন।")}
-else{try{gemStat(false,"",(e&&e.message)||e)}catch(x){}toast("AI সাজাতে পারেনি — আবার চেষ্টা করুন");say("❌ AI সাজাতে পারেনি: "+gemErrBn(e))}
+else if(e&&e.message==="imgfetch"){toast("ছবি পড়া যায়নি");say("⚠️ ছবি পড়া যায়নি — ছবিটা আবার সিলেক্ট করুন।")}
+else{try{gemStat(false,"",(e&&e.message)||e)}catch(x){}toast("AI সাজাতে পারেনি — আবার চেষ্টা করুন");say("❌ AI সাজাতে পারেনি: "+gemErrBn(e)+(e&&e.model?" (মডেল: "+e.model+(e.status?", HTTP "+e.status:"")+")":"")+(e&&e.snip?" উত্তর: "+e.snip:""))}
 }).then(function(){if(btn){btn.disabled=false;btn.textContent="✨ AI দিয়ে সাজাও"}})}
 document.getElementById("adm").addEventListener("click",function(e){var t=e.target.closest("[data-aifill]");if(t){e.preventDefault();aiFill()}});
 var bgMod=null;
 function bgMsg(s){var m=document.getElementById("bgrmmsg");if(m)m.textContent=s}
 function bgComposite(srcDataUrl,mode){return new Promise(function(res,rej){var im=new Image();im.onload=function(){try{var s=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));var cx=c.getContext("2d");if(mode==="grad"){var g=cx.createLinearGradient(0,0,0,c.height);g.addColorStop(0,"#eef4ff");g.addColorStop(1,"#dbeafe");cx.fillStyle=g}else cx.fillStyle="#ffffff";cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.92))}catch(e){rej(e)}};im.onerror=rej;im.src=srcDataUrl})}
+function bgLoad(){if(bgMod)return Promise.resolve(bgMod);return import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").then(function(m){bgMod=m;return m}).catch(function(e){bgMod=null;console.warn("bg-removal import failed, retrying",e);return import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm#retry1").then(function(m){bgMod=m;return m})})}
+function bgToBlob(dataUrl){return new Promise(function(res,rej){var im=new Image();im.onload=function(){try{var s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){b?res(b):rej(new Error("ছবি তৈরি করা যায়নি"))},"image/png")}catch(e){rej(e)}};im.onerror=function(){rej(new Error("ছবি পড়া যায়নি"))};im.src=dataUrl})}
 function bgRemove(){var btn=document.getElementById("bgrm"),box=document.getElementById("bgprev");
 if(btn){btn.disabled=true;btn.textContent="⏳ ব্যাকগ্রাউন্ড সরাচ্ছে…"}
 bgMsg("⏳ ব্যাকগ্রাউন্ড সরানো হচ্ছে… প্রথমবার মডেল ডাউনলোডে একটু সময় লাগতে পারে।");
-aiImgDataURL().then(function(dataUrl){
-var load=bgMod?Promise.resolve(bgMod):import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").then(function(m){bgMod=m;return m});
-return load.then(function(m){return m.removeBackground(dataUrl,{model:"small",progress:function(k,c,t){try{bgMsg("⏳ "+k+" — "+Math.round(c/Math.max(1,t)*100)+"%")}catch(x){}}})});
+aiImgDataURL().then(bgToBlob).then(function(blob){
+return bgLoad().then(function(m){
+var fn=m.removeBackground||m.default||(m.default&&m.default.removeBackground);
+if(typeof fn!=="function")throw new Error("removeBackground ফাংশন পাওয়া যায়নি");
+return fn(blob,{model:"small",device:"cpu",output:{format:"image/png",type:"foreground"},publicPath:"https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",progress:function(k,c,t){try{bgMsg("⏳ "+(String(k).indexOf("fetch:")===0?"মডেল ডাউনলোড হচ্ছে…":"ছবি প্রসেস হচ্ছে…")+" "+Math.round(c/Math.max(1,t)*100)+"%")}catch(x){}}});
+});
 }).then(function(blob){
 return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.onerror=rej;fr.readAsDataURL(blob)});
 }).then(function(transparent){
+try{ecut=transparent;var ppv=document.getElementById("ppngprev");if(ppv){ppv.src=transparent;ppv.style.display=""}var rmb=document.getElementById("rmpng");if(rmb)rmb.style.display=""}catch(x){}
 return Promise.all([bgComposite(transparent,"white"),bgComposite(transparent,"grad")]).then(function(outs){
 if(box){box.style.display="flex";box.innerHTML=outs.map(function(u,i){return '<button type="button" data-bgpick="'+i+'" style="border:2px solid #c9d6f2;border-radius:12px;padding:4px;background:#fff;cursor:pointer"><img src="'+u+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block"><small>'+(i?"হালকা গ্রেডিয়েন্ট":"সাদা ব্যাকগ্রাউন্ড")+"</small></button>"}).join("");
 box.querySelectorAll("[data-bgpick]").forEach(function(b){b.onclick=function(){eimg=outs[+b.dataset.bgpick];var pv=document.getElementById("pprev");if(pv)pv.src=eimg;toast("ব্যাকগ্রাউন্ড সরানো ছবি বসানো হয়েছে");bgMsg("✅ বেছে নেওয়া ছবিটাই এখন Main image — Save product চাপলেই সেভ হবে।")}});
@@ -1152,7 +1161,8 @@ bgMsg("✅ হয়ে গেছে — পছন্দের ব্যাক�
 });
 }).catch(function(e){
 if(e&&e.message==="noimg"){toast("আগে প্রোডাক্টের ছবি বাছুন");bgMsg("⚠️ আগে Main image-এ ছবি বাছুন, তারপর ব্যাকগ্রাউন্ড সরাও চাপুন।")}
-else{toast("ব্যাকগ্রাউন্ড সরানো যায়নি — আসল ছবিই থাকলো");bgMsg("❌ ব্যাকগ্রাউন্ড সরানো যায়নি — ইন্টারনেট বা ছবির সমস্যা হতে পারে। আসল ছবিটাই রয়ে গেছে।")}
+else if(e&&e.message==="imgfetch"){toast("ছবি পড়া যায়নি");bgMsg("⚠️ ছবি পড়া যায়নি — ছবিটা আবার সিলেক্ট করুন।")}
+else{console.warn("bgRemove failed:",e);toast("ব্যাকগ্রাউন্ড সরানো যায়নি — আসল ছবিই থাকলো");bgMsg("❌ ব্যাকগ্রাউন্ড সরানো যায়নি: "+String((e&&e.message)||e||"অজানা সমস্যা").slice(0,160)+" — আসল ছবিটাই রয়ে গেছে।")}
 }).then(function(){if(btn){btn.disabled=false;btn.textContent="🖼️ ব্যাকগ্রাউন্ড সরাও"}})}
 document.getElementById("adm").addEventListener("click",function(e){var t=e.target.closest("[data-bgrm]");if(t){e.preventDefault();bgRemove()}});
 function healthCheck(){var box=document.getElementById("hadm");if(!box)return;try{if(sessionStorage.getItem("ks_hadm_off")){box.innerHTML="";return}}catch(e){}
