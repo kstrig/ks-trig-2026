@@ -525,6 +525,18 @@ header #srch,header #wlBtn{display:none}
 #glogin .ib{padding:4px!important}
 }
 </style>
+<style id="wdcss">
+/* Water-drop tab bar (Code Boss reel style) — animation only; theme colours unchanged */
+html.mob .bn.wdon{clip-path:url(#wdclip);box-shadow:none;padding-top:20px}
+.bn.wdon i{top:-2px}
+.wdsh{position:fixed;left:0;right:0;height:48px;z-index:35;pointer-events:none;display:none;overflow:visible}
+.wdsh path{fill:rgba(60,40,130,.35);filter:blur(9px)}
+body.icetheme .wdsh path{fill:rgba(20,90,160,.45)}
+.wddrop{position:fixed;left:0;top:0;width:18px;height:23px;z-index:37;pointer-events:none;display:none;will-change:transform;transform-origin:50% 100%}
+.wddrop svg{display:block;width:100%;height:100%;overflow:visible}
+.wddrop path{fill:var(--acc)}
+html.mob .wdsh.on,html.mob .wddrop.on{display:block}
+</style>
 </head><body>
 <canvas id="icesnow" aria-hidden="true"></canvas>
 <div id="splash" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#a8d8f8,#dff3ff 55%,#ffffff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .45s ease"><div style="font-family:'Bricolage Grotesque','Hind Siliguri',system-ui,sans-serif;font-weight:700;font-size:34px;color:#0b3d6e;letter-spacing:-1px">KS <span style="color:#1b7fd4">trig</span></div><div style="width:38px;height:38px;border-radius:50%;border:4px solid rgba(27,127,212,.25);border-top-color:#1b7fd4;animation:ksspin .8s linear infinite"></div><div style="font-family:'Hind Siliguri',system-ui,sans-serif;color:#4a7ca5;font-size:15px">লোড হচ্ছে…</div></div>
@@ -585,6 +597,9 @@ header #srch,header #wlBtn{display:none}
 <div class="ov m" id="tkm" role="dialog" aria-label="Track order"><div class="mb"><div class="row" style="margin:0 0 12px"><h2 style="margin:0;font-size:26px">Track your order</h2><button class="ib" data-close="tkm" aria-label="Close">✕</button></div><form id="tf" class="cpn"><input id="tid" required placeholder="Order ID e.g. KS12345" aria-label="Order ID"><button class="btn">Track</button></form><div id="tres"></div></div></div>
 <div class="ov lbo" id="lbx" role="dialog" aria-label="Zoom"><div class="lbh"><b id="lbt"></b><span id="lzv">100%</span><button class="ib" data-close="lbx" aria-label="Close">✕</button></div><div id="lbs"><img id="lbi" alt="" draggable="false"></div><div class="lbc"><button class="ib" id="lzm" aria-label="Zoom out">−</button><button class="btn alt" id="lzr">Reset</button><button class="ib" id="lzp" aria-label="Zoom in">+</button></div><p class="lbn">Pinch, scroll or double-tap to zoom · drag to move</p></div>
 <nav class="bn" aria-label="Quick"><a href="#top"><b id="bn1"></b><span>Home</span></a><a href="#shop"><b id="bn2"></b><span>Shop</span></a><button id="bs"><b></b><span>Search</span></button><button id="bw"><b></b><span>Wishlist</span><i id="wc2"></i></button><button id="bc"><b></b><span>Cart</span><i id="cc2"></i></button></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="wdclip" clipPathUnits="userSpaceOnUse"><path id="wdpath" d=""/></clipPath></defs></svg>
+<svg class="wdsh" id="wdsh" aria-hidden="true" preserveAspectRatio="none"><path id="wdshpath" d=""/></svg>
+<div class="wddrop" id="wddrop" aria-hidden="true"><svg viewBox="0 0 18 23"><path d="M9 .5C11 5 16 9.5 16 14a7 7 0 1 1-14 0C2 9.5 7 5 9 .5Z"/><circle cx="6.4" cy="13.2" r="1.7" fill="#fff" opacity=".35"/></svg></div>
 <div class="ov adm" id="adm" role="dialog" aria-label="Admin"><div class="ah"><b>⚙ KS trig Admin</b><button class="btn alt" data-act="lang">বাং / EN</button><button class="btn alt" data-act="logout">Logout</button><button class="btn" data-close="adm">Close</button></div><div id="atabs"></div><div id="abody"></div></div>
 
 <div class="ov m" id="acm" role="dialog" aria-label="Account"><div class="mb"><div class="row" style="margin:0 0 12px"><h2 id="act" style="margin:0;font-size:26px">Account</h2><button class="ib" data-close="acm" aria-label="Close">✕</button></div><div id="acc"></div></div></div>
@@ -1906,6 +1921,104 @@ try{if(typeof window.breakSnow==="function"){var _bs=window.breakSnow;window.bre
 function unlock(){if(unlocked)return;unlocked=true;ac();["plane","crow","rain","wind"].forEach(function(k){fAudio(k,k==="rain"||k==="wind")});tryPlane(true);updateBg();updateWind();updateRain()}
 ["pointerdown","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,unlock,{passive:true})});
 sndUI();
+})();
+</script>
+<script>
+/* Water-drop tab bar: spring dip + hopping drop + ripples on the mobile bottom nav.
+   Animation only — nav items, icons, labels, handlers and theme colours are untouched. */
+(function(){
+"use strict";
+var nav=document.querySelector(".bn");if(!nav)return;
+var items=[].slice.call(nav.querySelectorAll("a,button"));if(!items.length)return;
+var clipP=document.getElementById("wdpath"),shSvg=document.getElementById("wdsh"),shP=document.getElementById("wdshpath"),drop=document.getElementById("wddrop");
+if(!clipP||!shSvg||!shP||!drop)return;
+var rAF=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):function(cb){return setTimeout(function(){cb(performance.now())},16)};
+var mq=window.matchMedia("(prefers-reduced-motion: reduce)"),reduced=!!mq.matches;
+var W=0,H=0,barTop=0,centers=[],visible=false,active=0;
+var dipX=0,dipV=0,dipD=16,dipDV=0,dropX=0,hop=null,squash=0,squashV=0,ripples=[];
+var running=false,lastT=0,iceT0=-1;
+var DIP=16,SIG=28,SHH=48,SHBASE=40; /* shadow svg: height 48, bar top at y=40 */
+function now(){return performance.now()}
+function isIce(){return document.body&&document.body.classList.contains("icetheme")}
+function bumpProg(t){if(!isIce())return 0;if(!document.body.classList.contains("icego"))return 0;if(iceT0<0)iceT0=t;var p=(t-iceT0)/3000;return p<0?0:p>1?1:p}
+function measure(){
+  var r=nav.getBoundingClientRect();W=r.width;H=r.height;barTop=r.top;
+  visible=document.documentElement.classList.contains("mob")&&W>10&&H>10;
+  centers=items.map(function(it){var ir=it.getBoundingClientRect();return ir.left-r.left+ir.width/2});
+  shSvg.setAttribute("viewBox","0 0 "+Math.max(W,1)+" "+SHH);
+  shSvg.style.bottom=(H-8)+"px";
+  nav.classList.toggle("wdon",visible);
+  shSvg.classList.toggle("on",visible);
+  drop.classList.toggle("on",visible);
+}
+function surfY(x,t){
+  var dx=x-dipX,y=dipD*Math.exp(-(dx*dx)/(2*SIG*SIG));
+  for(var i=0;i<ripples.length;i++){var rp=ripples[i],age=(t-rp.t0)/1000;if(age<0||age>1.4)continue;
+    var d=Math.abs(x-rp.x0);y+=3.2*Math.exp(-age*2.2)*Math.sin(0.09*d-age*14)*Math.exp(-d/180)}
+  return y;
+}
+function build(t){
+  if(!visible||W<10)return;
+  var step=Math.max(4,W/90),d="M0,"+surfY(0,t).toFixed(2),x;
+  for(x=step;x<W;x+=step)d+=" L"+x.toFixed(1)+","+surfY(x,t).toFixed(2);
+  d+=" L"+W+","+surfY(W,t).toFixed(2)+" L"+W+","+H+" L0,"+H+" Z";
+  var bp=bumpProg(t);
+  if(bp>0){var bumps=[[0.16,20,10],[0.50,29,12],[0.84,18,9]];
+    for(var i=0;i<bumps.length;i++){var cx=bumps[i][0]*W,rx=bumps[i][1],ry=bumps[i][2]*bp;
+      d+=" M"+(cx-rx).toFixed(1)+",1 A"+rx+","+ry.toFixed(1)+" 0 0 1 "+(cx+rx).toFixed(1)+",1 Z"}}
+  clipP.setAttribute("d",d);
+  var d2="M0,"+(SHBASE-7+surfY(0,t)).toFixed(2);
+  for(x=step;x<W;x+=step)d2+=" L"+x.toFixed(1)+","+(SHBASE-7+surfY(x,t)).toFixed(2);
+  d2+=" L"+W+","+(SHBASE-7+surfY(W,t)).toFixed(2)+" L"+W+","+SHH+" L0,"+SHH+" Z";
+  shP.setAttribute("d",d2);
+  var stretch=0,arc=0;
+  if(hop){var p=(t-hop.t0)/hop.dur;if(p<0)p=0;if(p>1)p=1;stretch=Math.sin(Math.PI*p)*0.15;arc=Math.sin(Math.PI*p)*hop.arc}
+  var sy=(1+stretch)*(1-0.38*squash),sx=(1-stretch*0.6)*(1+0.32*squash);
+  var dy=barTop+surfY(dropX,t)-3-arc;
+  drop.style.transform="translate("+dropX.toFixed(1)+"px,"+dy.toFixed(1)+"px) translate(-50%,-100%) scale("+sx.toFixed(3)+","+sy.toFixed(3)+")";
+}
+function spring(cur,vel,target,k,c,dt){var a=k*(target-cur)-c*vel;vel+=a*dt;cur+=vel*dt;return[cur,vel]}
+function frame(t){
+  if(!running)return;
+  var dt=Math.min(0.032,Math.max(0.001,(t-lastT)/1000));lastT=t;
+  if(hop){var p=(t-hop.t0)/hop.dur;
+    if(p>=1){dropX=hop.to;hop=null;squash=1;squashV=0;ripples.push({x0:dropX,t0:t})}
+    else{var e=1-Math.pow(1-p,3);dropX=hop.from+(hop.to-hop.from)*e}}
+  var s=spring(dipX,dipV,dropX,140,16,dt);dipX=s[0];dipV=s[1];
+  s=spring(dipD,dipDV,hop?7:DIP,120,15,dt);dipD=s[0];dipDV=s[1];
+  s=spring(squash,squashV,0,200,11,dt);squash=s[0];squashV=s[1];
+  ripples=ripples.filter(function(rp){return t-rp.t0<1400});
+  build(t);
+  var settled=!hop&&!ripples.length&&Math.abs(dipV)<0.05&&Math.abs(dipX-dropX)<0.05&&Math.abs(squash)<0.005&&Math.abs(squashV)<0.05&&Math.abs(dipDV)<0.05&&Math.abs(dipD-DIP)<0.05&&bumpProg(t)>=1;
+  if(settled||!visible){running=false;return}
+  rAF(frame);
+}
+function start(){if(reduced||running||!visible)return;running=true;lastT=now();rAF(frame)}
+function snap(i){measure();if(centers[i]==null)return;active=i;dropX=dipX=centers[i];dipV=0;dipD=DIP;dipDV=0;squash=0;squashV=0;hop=null;ripples=[];build(now())}
+function setActive(i,animate){
+  measure();if(centers[i]==null||!visible)return;
+  if(i===active&&animate&&!hop)return;
+  active=i;
+  if(reduced||!animate){snap(i);return}
+  var to=centers[i],dist=Math.abs(to-dropX);
+  hop={from:dropX,to:to,t0:now(),dur:Math.min(620,300+dist*1.1),arc:Math.min(30,16+dist*0.12)};
+  start();
+}
+function fromHash(){var h=location.hash;if(h==="#shop")return 1;if(h==="#top"||h==="")return 0;return-1}
+nav.addEventListener("click",function(e){
+  var it=e.target&&e.target.closest?e.target.closest("a,button"):null;if(!it)return;
+  var i=items.indexOf(it);if(i>=0)setActive(i,true);
+});
+addEventListener("hashchange",function(){var i=fromHash();if(i>=0&&i!==active)setActive(i,true)});
+var rzT;addEventListener("resize",function(){clearTimeout(rzT);rzT=setTimeout(function(){snap(active)},120)});
+if(window.MutationObserver){
+  new MutationObserver(function(){var was=visible;measure();if(visible&&!was)snap(active);else if(visible)build(now())}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(function(){if(isIce()&&document.body.classList.contains("icego")&&iceT0<0)iceT0=now();if(visible){build(now());start()}}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+}
+if(mq.addEventListener)mq.addEventListener("change",function(){reduced=!!mq.matches;if(reduced){running=false;snap(active)}});
+measure();var hi=fromHash();snap(hi>=0?hi:0);
+addEventListener("load",function(){snap(active)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){snap(active)});
 })();
 </script>
 </body></html>
